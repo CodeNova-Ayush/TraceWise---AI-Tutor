@@ -27,6 +27,7 @@ interface GuideExchange {
   id: number;
   question: string;
   response: GuideMatchResult;
+  liveReply?: { text: string; title: string; usedLiveAi: boolean } | null;
 }
 
 export function FeatureGuideBot() {
@@ -99,15 +100,47 @@ export function FeatureGuideBot() {
     setInput("");
     setLoading(true);
 
-    // Local intent matching (zero tutoring state mutation)
-    window.setTimeout(() => {
-      const response = matchFeatureGuideQuery(trimmed);
+    const response = matchFeatureGuideQuery(trimmed);
+    if (response.kind !== "clarify_suggestions") {
       setExchanges((prev) => [
         ...prev,
         { id: Date.now() + prev.length, question: trimmed, response },
       ]);
       setLoading(false);
-    }, 60);
+      return;
+    }
+
+    void (async () => {
+      let liveReply: GuideExchange["liveReply"] = null;
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            surface: "guide",
+            problemId: "bs-canonical",
+            message: trimmed,
+            language: "en",
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.reply) {
+          liveReply = {
+            title: data.title || "Ask TraceWise · Live AI",
+            text: data.reply,
+            usedLiveAi: Boolean(data.usedLiveAi),
+          };
+        }
+      } catch {
+        liveReply = null;
+      } finally {
+        setExchanges((prev) => [
+          ...prev,
+          { id: Date.now() + prev.length, question: trimmed, response, liveReply },
+        ]);
+        setLoading(false);
+      }
+    })();
   }
 
   function navigateFeature(href: string) {
@@ -435,6 +468,16 @@ export function FeatureGuideBot() {
 
                   {ex.response.kind === "clarify_suggestions" && (
                     <div className="space-y-1.5 rounded border p-2.5" style={{ backgroundColor: "var(--bg-well)", borderColor: "var(--border-strong)" }}>
+                      {ex.liveReply && (
+                        <div className="mb-2 space-y-1 rounded border p-2" style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-strong)" }}>
+                          <span className="font-mono-data text-[10px] font-bold uppercase" style={{ color: "var(--accent-primary)" }}>
+                            {ex.liveReply.title}
+                          </span>
+                          <p className="text-xs leading-snug" style={{ color: "var(--fg-primary)" }}>
+                            {ex.liveReply.text}
+                          </p>
+                        </div>
+                      )}
                       <p className="text-xs font-medium" style={{ color: "var(--fg-primary)" }}>
                         {ex.response.promptText}
                       </p>

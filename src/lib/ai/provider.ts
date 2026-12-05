@@ -6,6 +6,7 @@ import { buildTurnPrompt, IMMUTABLE_TUTOR_SYSTEM_PROMPT } from "@/lib/ai/prompts
 import {
   classifyPreSubmission,
   extractLearnerTraceClaims,
+  isConceptualQuestion,
   isExplicitHelpRequest,
   reconcileAiEvaluation,
 } from "@/lib/tutoring/deterministic-verifier";
@@ -468,7 +469,8 @@ export async function evaluateLearnerTurn(params: {
       });
 
       const { result: rawAi, providerMode } = await invokeConfiguredAi(prompt);
-      const explicitHelp = isExplicitHelpRequest(learnerMessage);
+      const explicitHelp =
+        isExplicitHelpRequest(learnerMessage) || isConceptualQuestion(learnerMessage);
       const normalizedAi: AiEvaluationResult = explicitHelp
         ? {
             ...rawAi,

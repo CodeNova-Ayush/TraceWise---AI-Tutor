@@ -37,6 +37,11 @@ test("browses all 16 DSA problems, opens Visualizer & Pattern Flowchart, and swi
   await page.goto("/practice?problem=tp-two-sum-sorted");
   await expect(page.getByText(/Two Sum II \(Sorted Two Pointers\)/).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "AI Learning Tutor" })).toBeVisible();
+  await page.getByRole("button", { name: "Explain Pattern" }).click();
+  await expect(page.getByRole("button", { name: "Ask AI Chat" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Ask live AI tutor any question")).toBeVisible();
+  await page.getByRole("button", { name: "Graded Check (3 Turns)" }).click();
+  await expect(page.getByText("Turn 0 / 3", { exact: true })).toBeVisible();
   await page.getByLabel("Reply directly in tutor chat").fill("I will use nested loops for pairs.");
   await page.getByRole("button", { name: "Send chat reply to tutor" }).click();
   await expect(page.getByText("Turn 1 / 3", { exact: true })).toBeVisible({ timeout: 20_000 });

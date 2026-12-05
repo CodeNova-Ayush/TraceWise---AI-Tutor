@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, Bot, Code2, Lightbulb, Mic, MicOff, NotebookPen, PencilLine, Send, Table2, Volume2 } from "lucide-react";
+import { ArrowUpRight, BookOpen, Bot, Code2, Lightbulb, Mic, MicOff, NotebookPen, PencilLine, Send, Sparkles, Table2, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { getDsaProblemById } from "@/lib/dsa/problems.public";
 import { MAX_INPUT_LENGTH } from "@/lib/tutoring/concept-card.public";
 import type { InterventionKind, PublicRunSnapshot } from "@/types/tutoring";
+import { LiveOpenAiChatCard, QUICK_AI_CARDS } from "./LiveOpenAiChatCard";
 import { StudioCodeLab } from "./StudioCodeLab";
 import { StudioScratchpad } from "./StudioScratchpad";
 import { StudioTraceBuilder, blankRow, serializeTable } from "./StudioTraceBuilder";
@@ -74,12 +75,22 @@ export function TutorWorkspace({snapshot, initialTab = "text", isSubmitting, err
   const [notes, setNotes] = useState("");
   const [confidence, setConfidence] = useState<StudioConfidence | "">("");
   const [chatDraft, setChatDraft] = useState("");
+  const [chatMode, setChatMode] = useState<"graded" | "ask">("graded");
+  const [queuedPrompt, setQueuedPrompt] = useState<{ id: number; text: string } | null>(null);
   const [listening, setListening] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const chatFeedEndRef = useRef<HTMLDivElement | null>(null);
   const lastComposition = useRef(-1000);
   const activeProblem = getDsaProblemById(snapshot.problemId || "bs-canonical");
+  const providerTag =
+    snapshot.providerMode === "gemini"
+      ? "GEMINI AI"
+      : snapshot.providerMode === "mistral"
+        ? "MISTRAL AI"
+        : snapshot.providerMode === "openrouter"
+          ? "OPENROUTER"
+          : "FALLBACK";
   const latest = snapshot.turns.at(-1);
   const hi = snapshot.language === "hi";
   const answer = mode === "table" ? serializeTable(rows, finalIndex, count, notes) : text;
@@ -246,78 +257,127 @@ export function TutorWorkspace({snapshot, initialTab = "text", isSubmitting, err
     <aside className="studio-companion" aria-label="Interactive AI Learning Tutor Chatbot">
       <div className="studio-companion-head">
         <h2><Bot />{hi ? "AI ट्यूटर चैटबॉट" : "AI Learning Tutor"}</h2>
-        <span className="studio-chat-badge">#{String(activeProblem.order).padStart(2, "0")} · LIVE</span>
+        <span className="studio-chat-badge">#{String(activeProblem.order).padStart(2, "0")} · {providerTag}</span>
       </div>
 
-      {/* Live Conversational Multi-Turn Chat Stream */}
-      <div aria-live="polite" className="studio-guidance studio-chat-feed">
-        <div className="studio-chat-tutor">
-          <span className="studio-chat-meta">TraceWise Tutor · Question #{activeProblem.order}</span>
-          <p>
-            {hi
-              ? `नमस्ते! "${activeProblem.title}" पर अपने चरण-दर-चरण तर्क लिखें। मैं गलतियों की पहचान कर हिंट दूँगा—बिना सीधे उत्तर बताए।`
-              : `Hi! Walk me through your step-by-step reasoning for "${activeProblem.title}". I'll diagnose gaps and guide you Socratic-style without spoiling the answer.`}
-          </p>
+      {/* Simple Mode Switch Cards: Official 3-Turn Check vs Unlimited Live AI Chat */}
+      <div className="studio-mode-switch" role="group" aria-label="Tutor chat mode">
+        <button
+          type="button"
+          aria-pressed={chatMode === "graded"}
+          onClick={() => setChatMode("graded")}
+        >
+          {hi ? "तर्क जाँच (3 मौके)" : "Graded Check (3 Turns)"}
+        </button>
+        <button
+          type="button"
+          aria-pressed={chatMode === "ask"}
+          onClick={() => setChatMode("ask")}
+        >
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          {hi ? "AI चैट (सीमित नहीं)" : "Ask AI Chat"}
+        </button>
+      </div>
+
+      <div hidden={chatMode !== "ask"}>
+        <LiveOpenAiChatCard
+          problem={activeProblem}
+          language={snapshot.language}
+          providerBadge={providerTag}
+          queuedPrompt={queuedPrompt}
+        />
+      </div>
+
+      <div hidden={chatMode !== "graded"} className="flex flex-col gap-3">
+        {/* Live Conversational Multi-Turn Chat Stream */}
+        <div aria-live="polite" className="studio-guidance studio-chat-feed">
+          <div className="studio-chat-tutor">
+            <span className="studio-chat-meta">TraceWise Tutor · Question #{activeProblem.order}</span>
+            <p>
+              {hi
+                ? `नमस्ते! "${activeProblem.title}" पर अपने चरण-दर-चरण तर्क लिखें या कोई भी सवाल पूछें।`
+                : `Walk through your reasoning for "${activeProblem.title}" below, or tap a quick AI card for instant help.`}
+            </p>
+          </div>
+
+          {snapshot.turns.length === 0 && (
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3" aria-label="Quick AI starter cards">
+              {QUICK_AI_CARDS.map((card) => (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => {
+                    setChatMode("ask");
+                    setQueuedPrompt({ id: Date.now(), text: card.prompt });
+                  }}
+                  className="studio-quick-card"
+                >
+                  <span className="truncate">{card.label}</span>
+                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {snapshot.turns.map((turn) => {
+            const isLatest = latest?.turnNumber === turn.turnNumber;
+            return (
+              <div key={turn.turnNumber} className="space-y-2">
+                <div className="studio-chat-user">
+                  <span className="studio-chat-meta" style={{ color: "var(--accent-primary)" }}>
+                    You · Turn {turn.turnNumber}
+                  </span>
+                  <p>{turn.learnerMessage || "(Empty submission)"}</p>
+                </div>
+                <div className="studio-chat-tutor">
+                  <span className="studio-chat-meta">TraceWise Tutor · Turn {turn.turnNumber}</span>
+                  {isLatest ? (
+                    <h3><Lightbulb />{titles[turn.intervention]}</h3>
+                  ) : (
+                    <strong className="mb-1 block text-xs" style={{ color: "var(--accent-primary)" }}>
+                      {titles[turn.intervention]}
+                    </strong>
+                  )}
+                  <p>{turn.tutorMessage}</p>
+                  <ReadAloud key={`${turn.turnNumber}-${snapshot.language}`} turn={turn} language={snapshot.language} />
+                </div>
+              </div>
+            );
+          })}
+          <div ref={chatFeedEndRef} />
         </div>
 
-        {snapshot.turns.map((turn) => {
-          const isLatest = latest?.turnNumber === turn.turnNumber;
-          return (
-            <div key={turn.turnNumber} className="space-y-2">
-              <div className="studio-chat-user">
-                <span className="studio-chat-meta" style={{ color: "var(--accent-primary)" }}>
-                  You · Turn {turn.turnNumber}
-                </span>
-                <p>{turn.learnerMessage || "(Empty submission)"}</p>
-              </div>
-              <div className="studio-chat-tutor">
-                <span className="studio-chat-meta">TraceWise Tutor · Turn {turn.turnNumber}</span>
-                {isLatest ? (
-                  <h3><Lightbulb />{titles[turn.intervention]}</h3>
-                ) : (
-                  <strong className="mb-1 block text-xs" style={{ color: "var(--accent-primary)" }}>
-                    {titles[turn.intervention]}
-                  </strong>
-                )}
-                <p>{turn.tutorMessage}</p>
-                <ReadAloud key={`${turn.turnNumber}-${snapshot.language}`} turn={turn} language={snapshot.language} />
-              </div>
-            </div>
-          );
-        })}
-        <div ref={chatFeedEndRef} />
-      </div>
-
-      {/* Direct Chat Message Input inside the Tutor Chatbot (shares exact 3-turn cap) */}
-      <form
-        className="studio-chat-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submitChat();
-        }}
-      >
-        <input
-          type="text"
-          value={chatDraft}
-          disabled={isSubmitting}
-          maxLength={MAX_INPUT_LENGTH}
-          onChange={(e) => setChatDraft(e.target.value)}
-          aria-label="Reply directly in tutor chat"
-          placeholder={hi ? "यहाँ चैट में उत्तर लिखें…" : `Chat your reasoning for #${activeProblem.order}…`}
-        />
-        <button
-          type="submit"
-          disabled={!chatDraft.trim() || chatOverLimit || isSubmitting}
-          aria-label="Send chat reply to tutor"
-          className="btn-primary"
+        {/* Direct Chat Message Input inside the Tutor Chatbot (shares exact 3-turn cap) */}
+        <form
+          className="studio-chat-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitChat();
+          }}
         >
-          <Send className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </form>
+          <input
+            type="text"
+            value={chatDraft}
+            disabled={isSubmitting}
+            maxLength={MAX_INPUT_LENGTH}
+            onChange={(e) => setChatDraft(e.target.value)}
+            aria-label="Reply directly in tutor chat"
+            placeholder={hi ? "यहाँ चैट में उत्तर लिखें…" : `Chat your reasoning for #${activeProblem.order}…`}
+          />
+          <button
+            type="submit"
+            disabled={!chatDraft.trim() || chatOverLimit || isSubmitting}
+            aria-label="Send chat reply to tutor"
+            className="btn-primary"
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </form>
 
-      <dl className="studio-budget"><div><dt>Attempts remaining</dt><dd>{attemptsLeft}</dd></div><div><dt>Hints received</dt><dd>{snapshot.hintsUsed} / {snapshot.maxHints}</dd></div></dl>
-      <Link className="studio-reference" href="/learn"><BookOpen />Open Concept Card<ArrowUpRight /></Link>
-      <div className="studio-reveal"><button type="button" disabled={isSubmitting} onClick={onShowSolution}>{hi ? "समाधान देखें" : "Show Solution"}</button><span>Ends this run and opens the worked trace.</span></div>
+        <dl className="studio-budget"><div><dt>Attempts remaining</dt><dd>{attemptsLeft}</dd></div><div><dt>Hints received</dt><dd>{snapshot.hintsUsed} / {snapshot.maxHints}</dd></div></dl>
+        <Link className="studio-reference" href="/learn"><BookOpen />Open Concept Card<ArrowUpRight /></Link>
+        <div className="studio-reveal"><button type="button" disabled={isSubmitting} onClick={onShowSolution}>{hi ? "समाधान देखें" : "Show Solution"}</button><span>Ends this run and opens the worked trace.</span></div>
+      </div>
     </aside>
   </div>;
 }

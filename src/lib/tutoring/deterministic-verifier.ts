@@ -57,6 +57,27 @@ export function isExplicitHelpRequest(rawMessage: string): boolean {
   ) || /\b(?:हिंट|मदद|सहायता)\s*(?:चाहिए|दो|बताओ|दीजिए)?/i.test(trimmed);
 }
 
+export function isConceptualQuestion(rawMessage: string): boolean {
+  const trimmed = rawMessage.trim();
+  if (!trimmed) return false;
+  const lower = trimmed.toLowerCase();
+  if (
+    /\b(cognitive\s+reasoning\s+map|misconception\s+repair\s+engine|visual\s+scratchpad|understanding\s+report|tracewise|demo\s+mode|code\s+lab|trace\s+builder)\b/i.test(
+      lower,
+    )
+  ) {
+    return false;
+  }
+  const words = lower.split(/\s+/).filter(Boolean);
+  if (words.length < 4) return false;
+  return (
+    trimmed.endsWith("?") ||
+    /^(?:why|how|what|explain|can\s+you|could\s+you|tell\s+me|walk\s+me|compare|when\s+do)\b/i.test(
+      lower,
+    )
+  );
+}
+
 export function classifyPreSubmission(rawMessage: string): InputCategory | null {
   const trimmed = rawMessage.trim();
   if (!trimmed) {

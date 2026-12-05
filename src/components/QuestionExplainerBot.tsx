@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Layers,
+  Loader2,
   Pause,
   Play,
   Send,
@@ -178,6 +179,7 @@ export function QuestionExplainerBot({
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [input, setInput] = useState("");
   const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [thinking, setThinking] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
   const [speechRate, setSpeechRate] = useState<number>(0.96);
@@ -324,22 +326,80 @@ export function QuestionExplainerBot({
     }
   }
 
-  function askBot(queryText: string) {
+  function askBot(queryText: string, useLiveApi = false) {
     const trimmed = queryText.trim();
-    if (!trimmed) return;
+    if (!trimmed || thinking) return;
     setInput("");
-    const reply = answerQuestionFromContext(
-      trimmed,
-      problem,
-      solution,
-      activeStepIndex,
-      onStepChange,
-    );
-    setTurns((prev) => [
-      ...prev,
-      { id: Date.now() + prev.length, role: "user", text: trimmed },
-      { id: Date.now() + prev.length + 1, role: "bot", title: reply.title, text: reply.text },
-    ]);
+
+    if (!useLiveApi) {
+      const reply = answerQuestionFromContext(
+        trimmed,
+        problem,
+        solution,
+        activeStepIndex,
+        onStepChange,
+      );
+      setTurns((prev) => [
+        ...prev,
+        { id: Date.now() + prev.length, role: "user", text: trimmed },
+        { id: Date.now() + prev.length + 1, role: "bot", title: reply.title, text: reply.text },
+      ]);
+      return;
+    }
+
+    const userTurnId = Date.now();
+    const snapshotHistory = turns.slice(-6).map((t) => ({
+      role: (t.role === "user" ? "user" : "assistant") as "user" | "assistant",
+      text: t.text,
+    }));
+    setTurns((prev) => [...prev, { id: userTurnId, role: "user", text: trimmed }]);
+    setThinking(true);
+
+    void (async () => {
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            surface: "visualizer",
+            problemId: problem.id,
+            stepIndex: activeStepIndex,
+            message: trimmed,
+            language: "en",
+            history: snapshotHistory,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.reply) {
+          setTurns((prev) => [
+            ...prev,
+            {
+              id: Date.now() + 1,
+              role: "bot",
+              title: data.title || `${problem.pattern} · Live AI`,
+              text: data.reply,
+            },
+          ]);
+          return;
+        }
+      } catch {
+        // fallback cleanly to deterministic context answer below
+      } finally {
+        setThinking(false);
+      }
+
+      const fallback = answerQuestionFromContext(
+        trimmed,
+        problem,
+        solution,
+        activeStepIndex,
+        onStepChange,
+      );
+      setTurns((prev) => [
+        ...prev,
+        { id: Date.now() + 2, role: "bot", title: fallback.title, text: fallback.text },
+      ]);
+    })();
   }
 
   const currentStep = visualSteps[activeStepIndex];
@@ -626,6 +686,15 @@ export function QuestionExplainerBot({
                 )}
               </div>
             ))}
+            {thinking && (
+              <div
+                className="flex items-center gap-2 rounded border p-2.5 text-xs"
+                style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-strong)", color: "var(--fg-secondary)" }}
+              >
+                <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: "var(--accent-primary)" }} aria-hidden="true" />
+                <span>Thinking with live AI…</span>
+              </div>
+            )}
             <div ref={chatEndRef} />
           </div>
 
@@ -642,7 +711,7 @@ export function QuestionExplainerBot({
                 <button
                   key={q}
                   type="button"
-                  onClick={() => askBot(q)}
+                  onClick={() => askBot(q, false)}
                   className="shrink-0 cursor-pointer whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-medium"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
@@ -658,16 +727,17 @@ export function QuestionExplainerBot({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                askBot(input);
+                askBot(input, true);
               }}
               className="flex items-center gap-2"
             >
               <input
                 type="text"
                 value={input}
+                disabled={thinking}
                 onChange={(e) => setInput(e.target.value)}
                 aria-label="Ask the step-by-step question explainer"
-                placeholder={`Ask anything about ${problem.title}…`}
+                placeholder={`Ask Gemini AI anything about ${problem.title}…`}
                 className="min-h-9 flex-1 rounded border px-2.5 py-1 text-xs"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
@@ -677,7 +747,7 @@ export function QuestionExplainerBot({
               />
               <button
                 type="submit"
-                disabled={!input.trim()}
+                disabled={!input.trim() || thinking}
                 aria-label="Send explainer question"
                 className="btn-primary inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded border px-2.5 disabled:opacity-40"
                 style={{ borderColor: "var(--border-strong)" }}

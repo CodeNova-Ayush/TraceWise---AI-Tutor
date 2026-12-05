@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AlgorithmVisualizer } from "@/components/AlgorithmVisualizer";
 import { AnimatedConceptReel } from "@/components/AnimatedConceptReel";
 import { ComplexityGraphsCard } from "@/components/ComplexityGraphsCard";
+import { LiveOpenAiChatCard } from "@/components/LiveOpenAiChatCard";
 import { PatternFlowchart } from "@/components/PatternFlowchart";
 import { PracticeHelpDialog } from "@/components/PracticeHelpDialog";
 import { QuestionExplainerBot } from "@/components/QuestionExplainerBot";
@@ -217,6 +218,20 @@ export function TraceWiseApp({
               language={language}
               onStartNewRun={() => void update("reset")}
               isResetting={pending === "reset"}
+            />
+            <LiveOpenAiChatCard
+              problem={activeProblem}
+              language={language}
+              providerBadge={
+                snapshot.providerMode === "gemini"
+                  ? "GEMINI AI"
+                  : snapshot.providerMode === "mistral"
+                    ? "MISTRAL AI"
+                    : snapshot.providerMode === "openrouter"
+                      ? "OPENROUTER"
+                      : "FALLBACK"
+              }
+              compact
             />
             {snapshot.workedSolution && (
               <>
