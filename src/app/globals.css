@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  /* Retro-Terminal Editorial: Warm Ivory Paper <-> Obsidian CRT Terminal */
+  --bg-canvas: light-dark(#f5eed8, #0c0f13);
+  --bg-panel: light-dark(#fbf7ea, #13181f);
+  --bg-well: light-dark(#eae1c6, #1b222c);
+  --bg-muted: light-dark(#dfd4b2, #252e3b);
+
+  --fg-primary: light-dark(#101215, #f5eed8);
+  --fg-secondary: light-dark(#3b4048, #b5b09f);
+  --fg-muted: light-dark(#565b64, #8b8778);
+
+  --border-subtle: light-dark(#d4c8a6, #28313e);
+  --border-strong: light-dark(#16191e, #485364);
+
+  /* Single Cohesive Retro-Terminal Accent: Deep Signal Vermilion (WCAG AA >= 5.3:1 on ivory/well) */
+  --accent-primary: light-dark(#a82b0c, #ff7a45);
+  --accent-primary-hover: light-dark(#872007, #ff966b);
+  --accent-primary-fg: light-dark(#ffffff, #0c0f13);
+  --accent-primary-soft: light-dark(#fbe5db, rgba(255, 122, 69, 0.16));
+
+  /* Supporting Terminal Telemetry Tones */
+  --accent-teal: light-dark(#0f6d55, #34d399);
+  --accent-teal-soft: light-dark(#dff2eb, rgba(52, 211, 153, 0.14));
+
+  --accent-amber: light-dark(#92400e, #fbbf24);
+  --accent-amber-soft: light-dark(#fef3c7, rgba(251, 191, 36, 0.16));
+
+  --accent-red: light-dark(#b91c1c, #f87171);
+  --accent-red-soft: light-dark(#fee2e2, rgba(248, 113, 113, 0.16));
+
+  --shadow-subtle: light-dark(
+    0 2px 6px rgba(16, 18, 21, 0.06),
+    0 2px 8px rgba(0, 0, 0, 0.32)
+  );
+  --shadow-elevated: light-dark(
+    0 12px 28px -12px rgba(16, 18, 21, 0.12),
+    0 14px 32px -12px rgba(0, 0, 0, 0.52)
+  );
+  --ring-focus: light-dark(#a82b0c, #ff7a45);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--fg-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  caret-color: var(--accent-primary);
+  scrollbar-color: var(--border-strong) var(--bg-canvas);
+}
+
+::selection {
+  background-color: var(--accent-primary-soft);
+  color: var(--fg-primary);
+}
+
+textarea::placeholder,
+input::placeholder {
+  color: var(--fg-secondary);
+  opacity: 0.85;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono-data {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-panel {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+}
+
+.btn-primary {
+  background-color: var(--accent-primary);
+  color: var(--accent-primary-fg);
+  transition: background-color 160ms ease, transform 140ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-primary-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-secondary {
+  background-color: var(--bg-panel);
+  color: var(--fg-primary);
+  border: 1px solid var(--border-strong);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-well);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Native <dialog> scroll containment & backdrop per Modern Web Guidance */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgba(12, 14, 18, 0.55);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 60;
+  padding: 0.65rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--accent-primary);
+  color: var(--accent-primary-fg);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
