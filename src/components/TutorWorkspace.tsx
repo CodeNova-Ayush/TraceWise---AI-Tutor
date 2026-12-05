@@ -171,6 +171,18 @@ export function TutorWorkspace({snapshot, initialTab = "text", isSubmitting, err
     if (isSubmitting || chatOverLimit) return;
     const msg = chatDraft.trim();
     if (!msg) return;
+    const asksDifferentProblem =
+      /\b(?:different|another|diff|new|other)\s+(?:question|problem|challenge|topic|algo|algorithm)\b/i.test(msg) ||
+      /\binstead\s+of\s+binary\s+search\b/i.test(msg) ||
+      /^(?:write|create|generate|give\s+me|ask\s+me)\s+(?:a|an|one)\s+(?:simple\s+|easy\s+|new\s+|different\s+)?(?:question|problem|puzzle|example)/i.test(
+        msg,
+      );
+    if (asksDifferentProblem) {
+      setChatDraft("");
+      setChatMode("ask");
+      setQueuedPrompt({ id: Date.now(), text: msg });
+      return;
+    }
     if (await onSubmitAttempt(msg, confidence || undefined)) {
       setChatDraft("");
       setConfidence("");
@@ -301,7 +313,7 @@ export function TutorWorkspace({snapshot, initialTab = "text", isSubmitting, err
           </div>
 
           {snapshot.turns.length === 0 && (
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3" aria-label="Quick AI starter cards">
+            <div className="grid grid-cols-2 gap-1.5" aria-label="Quick AI starter cards">
               {QUICK_AI_CARDS.map((card) => (
                 <button
                   key={card.id}

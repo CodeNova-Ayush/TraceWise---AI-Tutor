@@ -83,8 +83,8 @@ function buildSystemInstruction(req: OpenChatRequest): string {
 
   const modeRule =
     req.surface === "visualizer"
-      ? "You are the Step-by-Step Algorithm Explainer Bot inside the Visualizer Lab. Explain clearly how steps, variables, boundaries, code lines, and complexity work for this problem."
-      : "You are the TraceWise Live AI Learning Tutor in Open Q&A mode. Answer the student's question directly, accurately, and encouragingly using the active problem context below — explain concepts, edge cases, formulas, and intuition clearly (not robotic canned phrases).";
+      ? "You are the Step-by-Step Algorithm Explainer Bot inside the Visualizer Lab. Explain clearly how steps, variables, boundaries, code lines, and complexity work for this problem. If the user asks a broader comparison or follow-up question, answer it directly and concisely."
+      : "You are TraceWise Live AI Tutor, a flexible Socratic coding & DSA chatbot. Use the active workspace problem below as default context when the user asks about 'this problem', 'step 1', or 'complexity'. HOWEVER, if the user asks ANY general CS/DSA question OR explicitly asks for a DIFFERENT, simple, custom, or new coding question (for example Two Pointers, Arrays, Strings, Stack, Linked List, Trees, Heaps, DP, Graphs, Recursion, or Math instead of Binary Search), IMMEDIATELY write that fresh simple problem with a small concrete example and guide them interactively — NEVER refuse or tell them to finish Binary Search first!";
 
   return [modeRule, langRule, securityRule, problemContext].join("\n\n");
 }
@@ -257,12 +257,23 @@ export async function runLiveOpenChat(req: OpenChatRequest): Promise<OpenChatRes
   const prompt = formatConversationPrompt(req);
   const problem = getDsaProblemById(req.problemId);
 
+  const asksOtherTopic =
+    /\b(?:different|another|diff|new|other)\s+(?:question|problem|challenge|topic|algo|algorithm)\b|\binstead\s+of\s+binary\s+search\b|\b(?:write|create|generate|give\s+me|ask\s+me)\s+(?:a|an|one)\s+(?:simple\s+|easy\s+|new\s+|different\s+)?(?:question|problem|puzzle)\b/i.test(
+      req.message,
+    );
+  const titleLabel = (providerName: string) =>
+    req.surface === "guide"
+      ? `Ask TraceWise · ${providerName}`
+      : asksOtherTopic
+        ? `TraceWise AI Tutor · ${providerName}`
+        : `${problem.pattern} · ${providerName}`;
+
   if (process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim()) {
     try {
       const out = await callGeminiChat(system, prompt);
       return {
         ok: true,
-        title: req.surface === "guide" ? "Ask TraceWise · Gemini AI" : `${problem.pattern} · Gemini AI`,
+        title: titleLabel("Gemini AI"),
         reply: sanitizePlainReply(out.text),
         providerMode: "gemini",
         model: out.model,
@@ -278,7 +289,7 @@ export async function runLiveOpenChat(req: OpenChatRequest): Promise<OpenChatRes
       const out = await callMistralChat(system, req);
       return {
         ok: true,
-        title: req.surface === "guide" ? "Ask TraceWise · Mistral AI" : `${problem.pattern} · Mistral AI`,
+        title: titleLabel("Mistral AI"),
         reply: sanitizePlainReply(out.text),
         providerMode: "mistral",
         model: out.model,
@@ -294,7 +305,7 @@ export async function runLiveOpenChat(req: OpenChatRequest): Promise<OpenChatRes
       const out = await callOpenRouterChat(system, req);
       return {
         ok: true,
-        title: req.surface === "guide" ? "Ask TraceWise · OpenRouter AI" : `${problem.pattern} · OpenRouter AI`,
+        title: titleLabel("OpenRouter AI"),
         reply: sanitizePlainReply(out.text),
         providerMode: "openrouter",
         model: out.model,

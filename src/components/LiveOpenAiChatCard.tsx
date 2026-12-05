@@ -30,6 +30,11 @@ export const QUICK_AI_CARDS = [
     label: "Time & Space",
     prompt: "Explain why the optimal time and space complexity hold compared to brute force.",
   },
+  {
+    id: "different",
+    label: "New Question",
+    prompt: "Write a simple different coding question (not Binary Search — pick Arrays, Two Pointers, Stack, or Strings) with a tiny sample input so we can solve it step by step.",
+  },
 ] as const;
 
 interface Props {
@@ -153,7 +158,7 @@ export function LiveOpenAiChatCard({
       )}
 
       {/* Simple 1-Click Starter Cards */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Quick AI help cards">
+      <div className="grid grid-cols-2 gap-1.5" aria-label="Quick AI help cards">
         {QUICK_AI_CARDS.map((card) => (
           <button
             key={card.id}
