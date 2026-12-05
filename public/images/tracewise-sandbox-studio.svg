@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
+  <rect width="640" height="420" fill="#111419"/>
+  <rect x="20" y="20" width="600" height="380" rx="4" stroke="#485364" stroke-width="1.5"/>
+  <line x1="20" y1="58" x2="620" y2="58" stroke="#2d3542" stroke-width="1.5"/>
+  <circle cx="42" cy="39" r="5" fill="#34d399"/>
+  <text x="58" y="43" fill="#f5eed8" font-family="monospace" font-size="13" font-weight="700">SANDBOX WORKER // TRACE TABLE + CODE LAB</text>
+
+  <!-- Left Code Window -->
+  <rect x="40" y="78" width="295" height="218" rx="4" fill="#181e27" stroke="#3e4756" stroke-width="1.5"/>
+  <text x="56" y="104" fill="#ff7a45" font-family="monospace" font-size="12" font-weight="700">fn binarySearch(nums, 31)</text>
+  <text x="56" y="130" fill="#f5eed8" font-family="monospace" font-size="11">let low = 0, high = n - 1;</text>
+  <text x="56" y="152" fill="#f5eed8" font-family="monospace" font-size="11">while (low &lt;= high) {</text>
+  <text x="70" y="174" fill="#ff966b" font-family="monospace" font-size="11">mid = (low + high) &gt;&gt; 1;</text>
+  <text x="70" y="196" fill="#c7c1ae" font-family="monospace" font-size="11">if (nums[mid] === target)</text>
+  <text x="84" y="218" fill="#34d399" font-family="monospace" font-size="11">return mid; // index 5</text>
+  <text x="56" y="240" fill="#f5eed8" font-family="monospace" font-size="11">}</text>
+  <rect x="56" y="256" width="260" height="24" rx="3" fill="#143329" stroke="#34d399"/>
+  <text x="68" y="272" fill="#34d399" font-family="monospace" font-size="11" font-weight="700">PASS: 2/2 SAMPLE TESTS (1ms)</text>
+
+  <!-- Right Trace Matrix + Flow -->
+  <rect x="352" y="78" width="248" height="218" rx="4" fill="#181e27" stroke="#3e4756" stroke-width="1.5"/>
+  <text x="368" y="104" fill="#ff7a45" font-family="monospace" font-size="12" font-weight="700">FLOW // ITERATION TRACE</text>
+  <line x1="368" y1="118" x2="584" y2="118" stroke="#2d3542"/>
+  <text x="368" y="140" fill="#c7c1ae" font-family="monospace" font-size="11">T1: [0..8] mid=4 (23) -&gt; R</text>
+  <text x="368" y="168" fill="#c7c1ae" font-family="monospace" font-size="11">T2: [5..8] mid=6 (38) -&gt; L</text>
+  <text x="368" y="196" fill="#34d399" font-family="monospace" font-size="11" font-weight="700">T3: [5..5] mid=5 (31) == OK</text>
+  <path d="M384 228 C 430 228, 450 264, 560 250" stroke="#ff7a45" stroke-width="2.5"/>
+  <polygon points="560,250 550,244 552,257" fill="#ff7a45"/>
+  <text x="368" y="274" fill="#f5eed8" font-family="monospace" font-size="11">SCRATCHPAD + VOICE READY</text>
+
+  <!-- Bottom Telemetry -->
+  <rect x="40" y="314" width="560" height="64" rx="4" fill="#161b23" stroke="#ff7a45" stroke-width="1.5"/>
+  <text x="58" y="342" fill="#f5eed8" font-family="monospace" font-size="12" font-weight="700">[MULTI-MODAL STUDIO]</text>
+  <text x="235" y="342" fill="#ff7a45" font-family="monospace" font-size="12">FREE TEXT · VOICE · TRACE · CODE · PAD</text>
+  <text x="58" y="364" fill="#c7c1ae" font-family="monospace" font-size="11">Zero server execution · 350ms Web Worker isolation · 16 DSA templates</text>
+</svg>
